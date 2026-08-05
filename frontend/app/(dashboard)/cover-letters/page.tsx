@@ -1,18 +1,23 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import { PageHeader } from "@/components/shared/page-header";
 import { CoverLetterGeneratorForm } from "@/components/cover-letters/generator-form";
 import { CoverLetterPreview } from "@/components/cover-letters/preview";
 import { useCoverLetters } from "@/hooks/use-cover-letters";
+import { useSettings } from "@/hooks/use-settings";
 import type { CoverLetter } from "@/lib/types";
 import { LoadingBlock } from "@/components/shared/page-helpers";
+import { Button } from "@/components/ui/button";
 
 export default function CoverLettersPage() {
   const { data, isLoading } = useCoverLetters({ page: 1, page_size: 20 });
+  const { data: settings } = useSettings();
   const [active, setActive] = useState<CoverLetter | null>(null);
 
   const letter = active || data?.items?.[0] || null;
+  const needsKey = settings && !settings.has_ollama_api_key;
 
   return (
     <div className="animate-fade-in space-y-6">
@@ -20,6 +25,16 @@ export default function CoverLettersPage() {
         title="Cover Letters"
         description="Generate concise Markdown cover letters with Ollama Cloud, preview, and download PDF."
       />
+      {needsKey && (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-500/30 bg-amber-500/5 px-4 py-3 text-sm">
+          <p className="text-muted-foreground">
+            Paste your Ollama Cloud API key in Settings — no local install or hosting needed.
+          </p>
+          <Button asChild size="sm" variant="outline">
+            <Link href="/settings">Open Settings</Link>
+          </Button>
+        </div>
+      )}
       <div className="grid gap-6 lg:grid-cols-2">
         <div className="rounded-xl border border-border/60 bg-card/40 p-5">
           <CoverLetterGeneratorForm onGenerated={setActive} />

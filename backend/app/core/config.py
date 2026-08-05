@@ -45,6 +45,7 @@ class Settings(BaseSettings):
     github_client_secret: str = ""
     github_redirect_uri: str = "http://localhost:8000/api/v1/auth/github/callback"
 
+    # Ollama Cloud — users paste keys in Settings; env key is optional shared fallback
     ollama_cloud_api_url: str = "https://ollama.com/api"
     ollama_cloud_api_key: str = ""
     ollama_default_model: str = "llama3.1"
