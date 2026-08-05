@@ -39,8 +39,8 @@ def to_settings_read(row: UserSettings) -> SettingsRead:
 async def update_settings(db: AsyncSession, user_id: UUID, payload: SettingsUpdate) -> SettingsRead:
     row = await get_settings_row(db, user_id)
     data = payload.model_dump(exclude_unset=True)
-    api_key = data.pop("ollama_api_key", None)
-    if api_key is not None:
+    if "ollama_api_key" in data:
+        api_key = data.pop("ollama_api_key")
         row.ollama_api_key_encrypted = encrypt_token(api_key) if api_key else None
     for k, v in data.items():
         setattr(row, k, v)

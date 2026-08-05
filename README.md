@@ -64,7 +64,15 @@ npm run dev
 - **Gmail** — OAuth sync, classification, status updates, searchable timeline  
 - **Search** — PostgreSQL full-text with vector-search abstraction  
 - **Analytics** — weekly volume, funnel, countries, technologies, resume success  
-- **Settings** — API key (encrypted), model, templates, notifications, dark mode  
+- **Settings** — paste your Ollama Cloud API key (encrypted at rest); no local Ollama hosting or env setup required for AI  
+
+## AI setup
+
+1. Create an API key at [ollama.com/settings/keys](https://ollama.com/settings/keys)  
+2. Open **Settings** in JobFlow and paste the key  
+3. Generate cover letters — JobFlow calls Ollama Cloud directly  
+
+You do not need to run or host Ollama yourself. The `OLLAMA_*` entries in `.env` are optional server-wide defaults only.
 
 ## Security
 
