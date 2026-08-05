@@ -180,6 +180,10 @@ export const api = {
         clearTokens();
       }
     },
+    providers: async () => {
+      const { data } = await apiClient.get<{ google: boolean; github: boolean }>("/auth/providers");
+      return data;
+    },
     googleUrl: () => `${API_BASE}/auth/google`,
     githubUrl: () => `${API_BASE}/auth/github`,
   },
@@ -269,6 +273,15 @@ export const api = {
     },
     match: async (id: string) => {
       const { data } = await apiClient.get<JobMatch>(`/jobs/${id}/match`);
+      return data;
+    },
+    discover: async () => {
+      const { data } = await apiClient.post<{
+        created: number;
+        updated: number;
+        errors: unknown[];
+        fetched_unique: number;
+      }>("/jobs/discover");
       return data;
     },
   },
@@ -405,7 +418,16 @@ export const api = {
       });
       return data;
     },
-    gmailConnectUrl: () => `${API_BASE}/gmail/connect`,
+    gmailConnect: async () => {
+      const { data } = await apiClient.get<{ authorization_url: string }>("/gmail/connect");
+      return data;
+    },
+    gmailStatus: async () => {
+      const { data } = await apiClient.get<{ connected: boolean; email?: string | null }>(
+        "/gmail/status"
+      );
+      return data;
+    },
   },
 
   search: {
