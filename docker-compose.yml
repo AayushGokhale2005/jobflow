@@ -1,0 +1,142 @@
+version: "3.9"
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: jobflow-postgres
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-jobflow}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-jobflow_dev_password}
+      POSTGRES_DB: ${POSTGRES_DB:-jobflow}
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-jobflow} -d ${POSTGRES_DB:-jobflow}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    networks:
+      - jobflow
+
+  redis:
+    image: redis:7-alpine
+    container_name: jobflow-redis
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    networks:
+      - jobflow
+
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: jobflow-backend
+    env_file:
+      - .env
+    environment:
+      DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-jobflow}:${POSTGRES_PASSWORD:-jobflow_dev_password}@postgres:5432/${POSTGRES_DB:-jobflow}
+      DATABASE_URL_SYNC: postgresql://${POSTGRES_USER:-jobflow}:${POSTGRES_PASSWORD:-jobflow_dev_password}@postgres:5432/${POSTGRES_DB:-jobflow}
+      REDIS_URL: redis://redis:6379/0
+      CELERY_BROKER_URL: redis://redis:6379/0
+      CELERY_RESULT_BACKEND: redis://redis:6379/1
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./backend:/app
+      - ./storage:/app/storage
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    command: >
+      sh -c "alembic upgrade head &&
+             uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload"
+    networks:
+      - jobflow
+
+  celery_worker:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: jobflow-celery-worker
+    env_file:
+      - .env
+    environment:
+      DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-jobflow}:${POSTGRES_PASSWORD:-jobflow_dev_password}@postgres:5432/${POSTGRES_DB:-jobflow}
+      DATABASE_URL_SYNC: postgresql://${POSTGRES_USER:-jobflow}:${POSTGRES_PASSWORD:-jobflow_dev_password}@postgres:5432/${POSTGRES_DB:-jobflow}
+      REDIS_URL: redis://redis:6379/0
+      CELERY_BROKER_URL: redis://redis:6379/0
+      CELERY_RESULT_BACKEND: redis://redis:6379/1
+    volumes:
+      - ./backend:/app
+      - ./storage:/app/storage
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      backend:
+        condition: service_started
+    command: celery -A app.workers.celery_app worker --loglevel=info --concurrency=2
+    networks:
+      - jobflow
+
+  celery_beat:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: jobflow-celery-beat
+    env_file:
+      - .env
+    environment:
+      DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-jobflow}:${POSTGRES_PASSWORD:-jobflow_dev_password}@postgres:5432/${POSTGRES_DB:-jobflow}
+      DATABASE_URL_SYNC: postgresql://${POSTGRES_USER:-jobflow}:${POSTGRES_PASSWORD:-jobflow_dev_password}@postgres:5432/${POSTGRES_DB:-jobflow}
+      REDIS_URL: redis://redis:6379/0
+      CELERY_BROKER_URL: redis://redis:6379/0
+      CELERY_RESULT_BACKEND: redis://redis:6379/1
+    volumes:
+      - ./backend:/app
+      - ./storage:/app/storage
+    depends_on:
+      - celery_worker
+    command: celery -A app.workers.celery_app beat --loglevel=info
+    networks:
+      - jobflow
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: jobflow-frontend
+    environment:
+      NEXT_PUBLIC_API_URL: http://localhost:8000/api/v1
+      NEXT_PUBLIC_APP_URL: http://localhost:3000
+    ports:
+      - "3000:3000"
+    volumes:
+      - ./frontend:/app
+      - /app/node_modules
+      - /app/.next
+    depends_on:
+      - backend
+    command: npm run dev
+    networks:
+      - jobflow
+
+volumes:
+  postgres_data:
+  redis_data:
+
+networks:
+  jobflow:
+    driver: bridge

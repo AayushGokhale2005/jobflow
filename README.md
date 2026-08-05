@@ -1,7 +1,105 @@
-- 👋 Hi, I’m @AayushGokhale2005
+# JobFlow
 
+AI-powered job search operating system. Discover roles, track applications, generate cover letters, sync Gmail, and analyze your pipeline.
 
-<!---
-AayushGokhale2005/AayushGokhale2005 is a ✨ special ✨ repository because its `README.md` (this file) appears on your GitHub profile.
-You can click the Preview link to take a look at your changes.
---->
+## Stack
+
+| Layer | Tech |
+|-------|------|
+| Frontend | Next.js 15, React 19, TypeScript, Tailwind, shadcn/ui, TanStack Query, React Hook Form |
+| Backend | FastAPI, SQLAlchemy, Alembic, Pydantic |
+| Data | PostgreSQL, Redis |
+| Workers | Celery + Beat |
+| Auth | Google/GitHub OAuth, email/password, JWT |
+| AI | Ollama Cloud API |
+| PDF | Markdown → HTML → WeasyPrint |
+| Email | Gmail API OAuth2 |
+| Storage | Local filesystem (dev) / S3-compatible abstraction |
+
+## Quick start
+
+```bash
+cp .env.example .env
+docker compose up --build
+```
+
+- Frontend: http://localhost:3000  
+- API docs: http://localhost:8000/docs  
+- Health: http://localhost:8000/health  
+
+### Local development (without Docker for apps)
+
+```bash
+# Postgres + Redis
+docker compose up -d postgres redis
+
+# Backend
+cd backend
+python -m venv .venv && source .venv/bin/activate
+pip install -r requirements.txt
+export DATABASE_URL=postgresql+asyncpg://jobflow:jobflow_dev_password@localhost:5432/jobflow
+export DATABASE_URL_SYNC=postgresql://jobflow:jobflow_dev_password@localhost:5432/jobflow
+alembic upgrade head
+uvicorn app.main:app --reload --port 8000
+
+# Celery (separate terminals)
+celery -A app.workers.celery_app worker --loglevel=info
+celery -A app.workers.celery_app beat --loglevel=info
+
+# Frontend
+cd frontend
+npm install
+npm run dev
+```
+
+## Features
+
+- **Dashboard** — totals, interviews, assessments, recent apps, email activity, analytics preview  
+- **Profile** — role, locations, work mode, salary, visa, links, default resume  
+- **Resumes** — PDF/DOCX upload, structured parse (skills, experience, education, projects)  
+- **Job discovery** — Greenhouse, Lever, Ashby, SmartRecruiters, BambooHR, Workable connectors  
+- **Matching** — 0–100 score with factor explanations  
+- **Applications** — table + kanban, timeline, notes  
+- **Cover letters** — Ollama Cloud Markdown → HTML → PDF with preview  
+- **Gmail** — OAuth sync, classification, status updates, searchable timeline  
+- **Search** — PostgreSQL full-text with vector-search abstraction  
+- **Analytics** — weekly volume, funnel, countries, technologies, resume success  
+- **Settings** — API key (encrypted), model, templates, notifications, dark mode  
+
+## Security
+
+- OAuth tokens encrypted at rest (Fernet-derived key)  
+- API keys never returned to the client  
+- Upload type/size validation  
+- SlowAPI rate limiting  
+- Markdown/HTML sanitized before PDF  
+- RBAC-ready `role` field on users  
+
+## Project layout
+
+```
+backend/app/
+  api/v1/          REST routers
+  core/            config, security, deps, DB
+  models/          SQLAlchemy models
+  schemas/         Pydantic schemas
+  services/        business logic
+  integrations/    ATS, Ollama, Gmail, storage, PDF
+  workers/         Celery tasks
+frontend/
+  app/             Next.js App Router pages
+  components/      UI + feature components
+  hooks/           TanStack Query hooks
+  lib/             API client + types
+```
+
+## Tests
+
+```bash
+cd backend && pytest -q
+cd frontend && npm run typecheck
+```
+
+## License
+
+MIT
