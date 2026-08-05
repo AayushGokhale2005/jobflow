@@ -4,6 +4,7 @@ from fastapi.responses import RedirectResponse
 from app.core.config import get_settings
 from app.core.deps import CurrentUser, DbSession
 from app.core.enums import OAuthProvider
+from app.core.security import create_oauth_state, verify_oauth_state
 from app.integrations.oauth import google as google_oauth
 from app.integrations.oauth import github as github_oauth
 from app.schemas.auth import LoginRequest, RegisterRequest, RefreshRequest, TokenResponse, UserResponse
@@ -31,18 +32,29 @@ async def logout():
 async def me(user: CurrentUser):
     return auth_service.to_user_response(user)
 
+@router.get("/providers")
+async def providers():
+    """Which social logins are configured (no secrets exposed)."""
+    settings = get_settings()
+    return {
+        "google": bool(settings.google_client_id and settings.google_client_secret),
+        "github": bool(settings.github_client_id and settings.github_client_secret),
+    }
+
 @router.get("/google")
 async def google_start():
     try:
-        url = google_oauth.authorization_url(state="login")
+        state = create_oauth_state("login")
+        url = google_oauth.authorization_url(state=state)
     except RuntimeError as exc:
         raise HTTPException(503, str(exc)) from exc
     return RedirectResponse(url)
 
 @router.get("/google/callback")
-async def google_callback(code: str, db: DbSession, state: str = "login"):
+async def google_callback(code: str, db: DbSession, state: str = ""):
     settings = get_settings()
     try:
+        verify_oauth_state(state, "login")
         data = await google_oauth.exchange_code(code)
     except Exception as exc:
         raise HTTPException(400, f"Google OAuth failed: {exc}") from exc

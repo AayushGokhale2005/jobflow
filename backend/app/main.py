@@ -18,6 +18,20 @@ settings = get_settings()
 @asynccontextmanager
 async def lifespan(_: FastAPI):
     Path(settings.storage_local_path).mkdir(parents=True, exist_ok=True)
+    # Seed jobs once on boot so the app works autonomously without waiting for Beat.
+    async def _bootstrap_jobs() -> None:
+        try:
+            from app.core.database import AsyncSessionLocal
+            from app.services import job_discovery_service
+            async with AsyncSessionLocal() as db:
+                result = await job_discovery_service.discover_jobs(db)
+                await db.commit()
+                print(f"[jobflow] bootstrap discover: {result}")
+        except Exception as exc:  # noqa: BLE001 — never block app start
+            print(f"[jobflow] bootstrap discover skipped: {exc}")
+
+    import asyncio
+    asyncio.create_task(_bootstrap_jobs())
     yield
 
 app = FastAPI(

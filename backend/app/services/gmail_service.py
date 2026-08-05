@@ -20,8 +20,18 @@ CATEGORY_TO_STATUS = {
     EmailCategory.OFFER.value: ApplicationStatus.OFFER.value,
 }
 
-async def connect_url(user_id: UUID) -> str:
-    return GmailClient.authorization_url(state=str(user_id))
+async def connect_url(user_id: UUID, state: Optional[str] = None) -> str:
+    return GmailClient.authorization_url(state=state or str(user_id))
+
+async def connection_status(db: AsyncSession, user_id: UUID) -> dict:
+    result = await db.execute(
+        select(GmailCredential).where(GmailCredential.user_id == user_id, GmailCredential.is_active.is_(True))
+    )
+    cred = result.scalar_one_or_none()
+    return {
+        "connected": bool(cred),
+        "email": cred.email_address if cred else None,
+    }
 
 async def handle_oauth_callback(db: AsyncSession, user_id: UUID, code: str) -> GmailCredential:
     tokens = await GmailClient.exchange_code(code)

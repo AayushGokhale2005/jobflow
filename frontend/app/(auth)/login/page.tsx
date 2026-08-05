@@ -1,6 +1,6 @@
 "use client";
 
-import { Suspense, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useForm } from "react-hook-form";
@@ -26,10 +26,17 @@ function LoginForm() {
   const next = params.get("next") || "/dashboard";
   const { refreshUser } = useAuth();
   const [mode, setMode] = useState<"login" | "register">("login");
+  const [providers, setProviders] = useState<{ google: boolean; github: boolean } | null>(null);
   const form = useForm<FormValues>({
     resolver: zodResolver(schema),
     defaultValues: { email: "", password: "" },
   });
+
+  useEffect(() => {
+    api.auth.providers()
+      .then(setProviders)
+      .catch(() => setProviders({ google: false, github: false }));
+  }, []);
 
   const onSubmit = form.handleSubmit(async (values) => {
     try {
@@ -55,12 +62,21 @@ function LoginForm() {
         </p>
 
         <div className="mt-6 grid gap-3">
-          <Button asChild variant="outline" className="w-full">
-            <a href={api.auth.googleUrl()}>Continue with Google</a>
-          </Button>
-          <Button asChild variant="outline" className="w-full">
-            <a href={api.auth.githubUrl()}>Continue with GitHub</a>
-          </Button>
+          {providers?.google !== false && (
+            <Button asChild className="w-full" disabled={providers === null}>
+              <a href={api.auth.googleUrl()}>Continue with Google</a>
+            </Button>
+          )}
+          {providers && !providers.google && (
+            <p className="rounded-lg border border-amber-500/30 bg-amber-500/5 px-3 py-2 text-xs text-muted-foreground">
+              Google login is not configured yet. Add Google OAuth credentials to enable it.
+            </p>
+          )}
+          {providers?.github && (
+            <Button asChild variant="outline" className="w-full">
+              <a href={api.auth.githubUrl()}>Continue with GitHub</a>
+            </Button>
+          )}
         </div>
 
         <div className="my-6 flex items-center gap-3 text-xs text-muted-foreground">
@@ -78,7 +94,7 @@ function LoginForm() {
             <Label htmlFor="password">Password</Label>
             <Input id="password" type="password" {...form.register("password")} />
           </div>
-          <Button type="submit" className="w-full" disabled={form.formState.isSubmitting}>
+          <Button type="submit" className="w-full" variant="outline" disabled={form.formState.isSubmitting}>
             {mode === "login" ? "Sign in" : "Create account"}
           </Button>
         </form>
