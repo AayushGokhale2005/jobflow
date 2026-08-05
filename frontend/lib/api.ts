@@ -30,8 +30,9 @@ import type {
   UserSettingsUpdate,
 } from "./types";
 
+// Same-origin by default so one Cloudflare Tunnel to the frontend can reach the API.
 const API_BASE =
-  process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000/api/v1";
+  process.env.NEXT_PUBLIC_API_URL || "/backend/api/v1";
 
 const ACCESS_TOKEN_KEY = "access_token";
 const REFRESH_TOKEN_KEY = "refresh_token";

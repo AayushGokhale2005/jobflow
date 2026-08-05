@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useForm } from "react-hook-form";
 import { useTheme } from "next-themes";
-import { CheckCircle2, ExternalLink, KeyRound } from "lucide-react";
+import { CheckCircle2, ChevronDown, ExternalLink, KeyRound } from "lucide-react";
 import { PageHeader } from "@/components/shared/page-header";
 import { useSettings, useUpdateSettings } from "@/hooks/use-settings";
 import { Button } from "@/components/ui/button";
@@ -20,6 +20,7 @@ export default function SettingsPage() {
   const update = useUpdateSettings();
   const { setTheme } = useTheme();
   const [clearKey, setClearKey] = useState(false);
+  const [showMore, setShowMore] = useState(false);
   const form = useForm({
     defaultValues: {
       ollama_api_key: "",
@@ -91,9 +92,9 @@ export default function SettingsPage() {
     <div className="animate-fade-in space-y-6">
       <PageHeader
         title="Settings"
-        description="Paste your Ollama Cloud API key to enable AI features. No local hosting or env setup."
+        description="Paste your Ollama Cloud API key. Nothing else to host or configure for AI."
       />
-      <form onSubmit={onSubmit} className="max-w-2xl space-y-6">
+      <form onSubmit={onSubmit} className="max-w-xl space-y-6">
         <section className="space-y-4 rounded-xl border border-teal-500/25 bg-gradient-to-br from-teal-500/5 to-transparent p-5">
           <div className="flex items-start gap-3">
             <div className="mt-0.5 rounded-lg bg-teal-500/15 p-2 text-teal-400">
@@ -102,8 +103,8 @@ export default function SettingsPage() {
             <div className="min-w-0 flex-1 space-y-1">
               <h2 className="text-base font-medium">Ollama Cloud API key</h2>
               <p className="text-sm text-muted-foreground">
-                Paste your key below. JobFlow talks to Ollama Cloud — you do not install,
-                host, or configure a local Ollama server.
+                Paste the key and save. JobFlow uses Ollama Cloud — no local Ollama,
+                no env files, no hosting setup.
               </p>
             </div>
           </div>
@@ -152,56 +153,71 @@ export default function SettingsPage() {
             Get a key from ollama.com
             <ExternalLink className="h-3.5 w-3.5" />
           </a>
+
+          <Button type="submit" disabled={update.isPending} className="w-full sm:w-auto">
+            {update.isPending ? "Saving…" : "Save API key"}
+          </Button>
         </section>
 
-        <section className="space-y-5 rounded-xl border border-border/60 bg-card/40 p-5">
-          <div className="grid gap-4 sm:grid-cols-2">
-            <div className="space-y-2">
-              <Label>Default AI model</Label>
-              <Input {...form.register("default_ai_model")} placeholder="llama3.1" />
-            </div>
-            <div className="space-y-2">
-              <Label>Email sync (minutes)</Label>
-              <Input type="number" {...form.register("email_sync_frequency_minutes", { valueAsNumber: true })} />
-            </div>
-            <div className="space-y-2">
-              <Label>Resume template</Label>
-              <Input {...form.register("resume_template")} />
-            </div>
-            <div className="space-y-2">
-              <Label>Cover letter template</Label>
-              <Input {...form.register("cover_letter_template")} />
-            </div>
-          </div>
-          <div className="space-y-3">
-            <p className="text-sm font-medium">Notifications</p>
-            {notifKeys.map(([key, label]) => (
-              <div key={key} className="flex items-center justify-between">
-                <Label>{label}</Label>
+        <div className="space-y-3">
+          <button
+            type="button"
+            onClick={() => setShowMore((v) => !v)}
+            className="flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground"
+          >
+            <ChevronDown className={`h-4 w-4 transition ${showMore ? "rotate-180" : ""}`} />
+            More preferences
+          </button>
+
+          {showMore && (
+            <section className="space-y-5 rounded-xl border border-border/60 bg-card/40 p-5">
+              <div className="grid gap-4 sm:grid-cols-2">
+                <div className="space-y-2">
+                  <Label>Default AI model</Label>
+                  <Input {...form.register("default_ai_model")} placeholder="llama3.1" />
+                </div>
+                <div className="space-y-2">
+                  <Label>Email sync (minutes)</Label>
+                  <Input type="number" {...form.register("email_sync_frequency_minutes", { valueAsNumber: true })} />
+                </div>
+                <div className="space-y-2">
+                  <Label>Resume template</Label>
+                  <Input {...form.register("resume_template")} />
+                </div>
+                <div className="space-y-2">
+                  <Label>Cover letter template</Label>
+                  <Input {...form.register("cover_letter_template")} />
+                </div>
+              </div>
+              <div className="space-y-3">
+                <p className="text-sm font-medium">Notifications</p>
+                {notifKeys.map(([key, label]) => (
+                  <div key={key} className="flex items-center justify-between">
+                    <Label>{label}</Label>
+                    <Switch
+                      checked={form.watch(key)}
+                      onCheckedChange={(v) => form.setValue(key, v)}
+                    />
+                  </div>
+                ))}
+              </div>
+              <div className="flex items-center justify-between">
+                <Label>Dark mode</Label>
                 <Switch
-                  checked={form.watch(key)}
-                  onCheckedChange={(v) => form.setValue(key, v)}
+                  checked={form.watch("dark_mode")}
+                  onCheckedChange={(v) => form.setValue("dark_mode", v)}
                 />
               </div>
-            ))}
-          </div>
-          <div className="flex items-center justify-between">
-            <Label>Dark mode</Label>
-            <Switch
-              checked={form.watch("dark_mode")}
-              onCheckedChange={(v) => form.setValue("dark_mode", v)}
-            />
-          </div>
-        </section>
-
-        <div className="flex flex-wrap items-center gap-3">
-          <Button type="submit" disabled={update.isPending}>
-            {update.isPending ? "Saving…" : "Save settings"}
-          </Button>
-          <Button type="button" variant="outline" asChild>
-            <Link href="/cover-letters">Try cover letters</Link>
-          </Button>
+              <Button type="submit" disabled={update.isPending} variant="secondary">
+                {update.isPending ? "Saving…" : "Save preferences"}
+              </Button>
+            </section>
+          )}
         </div>
+
+        <Button type="button" variant="outline" asChild>
+          <Link href="/cover-letters">Try cover letters</Link>
+        </Button>
       </form>
     </div>
   );
