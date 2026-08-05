@@ -93,6 +93,23 @@ npm run dev
 
 You do not need to run or host Ollama yourself. The `OLLAMA_*` entries in `.env` are optional server-wide defaults only.
 
+## Google login + Gmail (job emails)
+
+Set `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` in `.env` (Web OAuth client). Register both redirect URIs:
+
+- `http://localhost:8000/api/v1/auth/google/callback` — Sign in with Google  
+- `http://localhost:8000/api/v1/gmail/callback` — Connect Gmail for application emails  
+
+Enable the Gmail API on the same Google Cloud project.
+
+## Personal autonomous run (no Docker / no Cloudflare)
+
+```bash
+./scripts/run-personal.sh
+```
+
+Starts API, web, Celery worker, and Beat. Jobs bootstrap on API start and rediscover hourly.
+
 ## Security
 
 - OAuth tokens encrypted at rest (Fernet-derived key)  
