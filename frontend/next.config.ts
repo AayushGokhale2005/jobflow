@@ -9,8 +9,11 @@ const nextConfig: NextConfig = {
     ],
   },
   async rewrites() {
-    const apiUrl = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000/api/v1";
-    const backendOrigin = apiUrl.replace(/\/api\/v1\/?$/, "");
+    // Server-side proxy so browsers only talk to the frontend origin
+    // (works with a single Cloudflare free Quick Tunnel to this computer).
+    const backendOrigin = (
+      process.env.BACKEND_INTERNAL_URL || "http://localhost:8000"
+    ).replace(/\/$/, "");
     return [
       {
         source: "/backend/:path*",

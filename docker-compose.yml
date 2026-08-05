@@ -119,8 +119,10 @@ services:
       dockerfile: Dockerfile
     container_name: jobflow-frontend
     environment:
-      NEXT_PUBLIC_API_URL: http://localhost:8000/api/v1
+      # Same-origin path — browser hits this computer via one Cloudflare free Tunnel URL
+      NEXT_PUBLIC_API_URL: /backend/api/v1
       NEXT_PUBLIC_APP_URL: http://localhost:3000
+      BACKEND_INTERNAL_URL: http://backend:8000
     ports:
       - "3000:3000"
     volumes:
@@ -130,6 +132,18 @@ services:
     depends_on:
       - backend
     command: npm run dev
+    networks:
+      - jobflow
+
+  # Cloudflare free Quick Tunnel — access this computer from anywhere (no account required)
+  # Usage: docker compose --profile tunnel up
+  tunnel:
+    image: cloudflare/cloudflared:latest
+    container_name: jobflow-tunnel
+    profiles: ["tunnel"]
+    command: tunnel --no-autoupdate --url http://frontend:3000
+    depends_on:
+      - frontend
     networks:
       - jobflow
 

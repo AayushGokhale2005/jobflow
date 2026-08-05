@@ -11,7 +11,8 @@ AI-powered job search operating system. Discover roles, track applications, gene
 | Data | PostgreSQL, Redis |
 | Workers | Celery + Beat |
 | Auth | Google/GitHub OAuth, email/password, JWT |
-| AI | Ollama Cloud API |
+| AI | Ollama Cloud API (paste key in Settings) |
+| Access | Cloudflare free Quick Tunnel (optional) |
 | PDF | Markdown → HTML → WeasyPrint |
 | Email | Gmail API OAuth2 |
 | Storage | Local filesystem (dev) / S3-compatible abstraction |
@@ -26,6 +27,24 @@ docker compose up --build
 - Frontend: http://localhost:3000  
 - API docs: http://localhost:8000/docs  
 - Health: http://localhost:8000/health  
+
+### Access this computer from anywhere (Cloudflare free)
+
+No paid hosting. One free Cloudflare Quick Tunnel exposes JobFlow on your machine
+via an `https://*.trycloudflare.com` URL. No Cloudflare account required for Quick Tunnels.
+
+```bash
+# Option A — Docker (starts the full stack + tunnel)
+./scripts/access-via-cloudflare.sh --docker
+# Then open the https://*.trycloudflare.com URL from the tunnel service logs.
+
+# Option B — App already running on :3000
+./scripts/access-via-cloudflare.sh
+```
+
+The frontend proxies `/backend/*` to the API on this computer, so a **single** tunnel is enough.
+
+Then open **Settings**, paste your Ollama Cloud API key, and use AI features.
 
 ### Local development (without Docker for apps)
 
@@ -64,7 +83,7 @@ npm run dev
 - **Gmail** — OAuth sync, classification, status updates, searchable timeline  
 - **Search** — PostgreSQL full-text with vector-search abstraction  
 - **Analytics** — weekly volume, funnel, countries, technologies, resume success  
-- **Settings** — paste your Ollama Cloud API key (encrypted at rest); no local Ollama hosting or env setup required for AI  
+- **Settings** — paste your Ollama Cloud API key (encrypted); no local Ollama hosting  
 
 ## AI setup
 
@@ -99,6 +118,8 @@ frontend/
   components/      UI + feature components
   hooks/           TanStack Query hooks
   lib/             API client + types
+scripts/
+  access-via-cloudflare.sh   Free Cloudflare Tunnel to this computer
 ```
 
 ## Tests
