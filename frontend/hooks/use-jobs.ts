@@ -1,4 +1,4 @@
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "@/lib/api";
 import { queryKeys } from "@/lib/query-keys";
 import type { JobFilters } from "@/lib/types";
@@ -23,5 +23,15 @@ export function useJobMatch(id: string) {
     queryKey: queryKeys.jobMatch(id),
     queryFn: () => api.jobs.match(id),
     enabled: !!id,
+  });
+}
+
+export function useDiscoverJobs() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: () => api.jobs.discover(),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["jobs"] });
+    },
   });
 }
