@@ -64,6 +64,14 @@ export default function ApplicationDetailPage({ params }: { params: Promise<{ id
               Job posting
             </a>
           )}
+          <div className="flex flex-wrap gap-3 text-sm">
+            {app.resume_id && (
+              <a href="/resumes" className="text-teal-400 hover:underline">Resume linked</a>
+            )}
+            {app.cover_letter_id && (
+              <a href="/cover-letters" className="text-teal-400 hover:underline">Cover letter linked</a>
+            )}
+          </div>
         </div>
         <div className="rounded-xl border border-border/60 bg-card/40 p-5">
           <h3 className="mb-4 font-medium">Timeline</h3>
