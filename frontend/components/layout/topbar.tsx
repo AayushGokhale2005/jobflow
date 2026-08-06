@@ -37,7 +37,7 @@ export function Topbar() {
 
   const { data: notifications } = useNotifications({ unread_only: true, page: 1 });
   const markAllRead = useMarkAllNotificationsRead();
-  const { data: searchResults } = useSearch(searchQuery);
+  const { data: searchResults } = useSearch(searchQuery, ["job", "company"]);
 
   const unreadCount = notifications?.items?.filter((n) => !n.is_read).length ?? 0;
 
@@ -62,7 +62,7 @@ export function Topbar() {
         <div className="relative flex-1 max-w-md">
           <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
           <Input
-            placeholder="Search jobs, applications…"
+            placeholder="Search jobs, companies…"
             className="pl-9"
             value={searchQuery}
             onChange={(e) => {
@@ -71,6 +71,12 @@ export function Topbar() {
             }}
             onFocus={() => searchQuery.length >= 2 && setSearchOpen(true)}
             onBlur={() => setTimeout(() => setSearchOpen(false), 200)}
+            onKeyDown={(e) => {
+              if (e.key === "Enter" && searchQuery.trim()) {
+                router.push(`/search?q=${encodeURIComponent(searchQuery.trim())}`);
+                setSearchOpen(false);
+              }
+            }}
           />
           {searchOpen && searchResults?.results?.length ? (
             <div className="absolute left-0 right-0 top-full z-50 mt-1 max-h-80 overflow-y-auto rounded-lg border border-border bg-popover shadow-lg">

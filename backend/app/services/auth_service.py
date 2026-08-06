@@ -16,9 +16,15 @@ from app.models import OAuthAccount, Profile, User, UserSettings
 from app.schemas.auth import TokenResponse, UserResponse
 
 async def _ensure_defaults(db: AsyncSession, user: User) -> User:
-    if user.profile is None:
+    profile = (
+        await db.execute(select(Profile).where(Profile.user_id == user.id))
+    ).scalar_one_or_none()
+    if profile is None:
         db.add(Profile(user_id=user.id))
-    if user.settings is None:
+    settings = (
+        await db.execute(select(UserSettings).where(UserSettings.user_id == user.id))
+    ).scalar_one_or_none()
+    if settings is None:
         db.add(UserSettings(user_id=user.id))
     await db.flush()
     result = await db.execute(

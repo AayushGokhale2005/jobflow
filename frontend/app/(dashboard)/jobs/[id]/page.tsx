@@ -1,7 +1,6 @@
 "use client";
 
-import { use } from "react";
-import Link from "next/link";
+import { use, useState } from "react";
 import { ExternalLink } from "lucide-react";
 import { useJob, useJobMatch } from "@/hooks/use-jobs";
 import { PageHeader } from "@/components/shared/page-header";
@@ -10,11 +9,13 @@ import { LoadingBlock } from "@/components/shared/page-helpers";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { formatSalaryRange } from "@/lib/utils";
+import { ApplyWizard } from "@/components/applications/apply-wizard";
 
 export default function JobDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
   const { data: job, isLoading } = useJob(id);
   const { data: match } = useJobMatch(id);
+  const [applyOpen, setApplyOpen] = useState(false);
 
   if (isLoading) return <LoadingBlock rows={8} />;
   if (!job) return <p className="text-muted-foreground">Job not found.</p>;
@@ -27,11 +28,14 @@ export default function JobDetailPage({ params }: { params: Promise<{ id: string
         title={job.title}
         description={job.company?.name || undefined}
         actions={
-          <Button asChild variant="outline">
-            <a href={job.url} target="_blank" rel="noreferrer" className="gap-2">
-              Apply on site <ExternalLink className="h-4 w-4" />
-            </a>
-          </Button>
+          <div className="flex flex-wrap gap-2">
+            <Button onClick={() => setApplyOpen(true)}>Apply with JobFlow</Button>
+            <Button asChild variant="outline">
+              <a href={job.url} target="_blank" rel="noreferrer" className="gap-2">
+                Open posting <ExternalLink className="h-4 w-4" />
+              </a>
+            </Button>
+          </div>
         }
       />
       <div className="grid gap-6 lg:grid-cols-[1fr_280px]">
@@ -77,11 +81,17 @@ export default function JobDetailPage({ params }: { params: Promise<{ id: string
               </ul>
             ) : null}
           </div>
-          <Button asChild className="w-full">
-            <Link href={`/applications?job=${job.id}`}>Track application</Link>
+          <Button className="w-full" onClick={() => setApplyOpen(true)}>
+            Apply with JobFlow
           </Button>
         </aside>
       </div>
+      <ApplyWizard
+        open={applyOpen}
+        onOpenChange={setApplyOpen}
+        jobId={job.id}
+        jobHint={{ title: job.title, company: job.company?.name, url: job.url }}
+      />
     </div>
   );
 }

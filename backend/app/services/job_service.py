@@ -5,7 +5,7 @@ from fastapi import HTTPException
 from sqlalchemy import func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
-from app.models import Job, JobMatch, Profile, Resume
+from app.models import Company, Job, JobMatch, Profile, Resume
 from app.schemas.common import PaginatedResponse
 from app.schemas.job import JobFilter
 from app.services.matching_service import score_job
@@ -15,7 +15,16 @@ async def list_jobs(db: AsyncSession, user_id: UUID, filters: JobFilter):
     count_stmt = select(func.count()).select_from(Job).where(Job.is_active.is_(True))
     if filters.q:
         like = f"%{filters.q}%"
-        cond = or_(Job.title.ilike(like), Job.description.ilike(like), Job.location.ilike(like))
+        stmt = stmt.join(Company, Company.id == Job.company_id)
+        count_stmt = count_stmt.join(Company, Company.id == Job.company_id)
+        cond = or_(
+            Job.title.ilike(like),
+            Company.name.ilike(like),
+            Job.location.ilike(like),
+            Job.city.ilike(like),
+            Job.country.ilike(like),
+            Job.description.ilike(like) if len(filters.q.strip()) >= 4 else Job.title.ilike(like),
+        )
         stmt = stmt.where(cond)
         count_stmt = count_stmt.where(cond)
     if filters.country:

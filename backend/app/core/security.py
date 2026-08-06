@@ -75,3 +75,25 @@ def verify_password(plain: str, hashed: str) -> bool:
 
 def hash_password(password: str) -> str:
     return pwd_context.hash(password)
+
+
+def create_oauth_state(purpose: str, subject: Optional[str] = None, minutes: int = 15) -> str:
+    """Signed OAuth state for CSRF protection (login or gmail connect)."""
+    settings = get_settings()
+    expire = datetime.now(timezone.utc) + timedelta(minutes=minutes)
+    payload: dict[str, Any] = {
+        "exp": expire,
+        "type": "oauth_state",
+        "purpose": purpose,
+    }
+    if subject:
+        payload["sub"] = subject
+    return jwt.encode(payload, settings.secret_key, algorithm=settings.jwt_algorithm)
+
+
+def verify_oauth_state(state: str, purpose: str) -> dict[str, Any]:
+    payload = decode_token(state)
+    if payload.get("type") != "oauth_state" or payload.get("purpose") != purpose:
+        raise ValueError("Invalid OAuth state")
+    return payload
+

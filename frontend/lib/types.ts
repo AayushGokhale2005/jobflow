@@ -344,6 +344,7 @@ export interface CoverLetterGenerateRequest {
   resume_id?: string | null;
   tone?: "professional" | "enthusiastic" | "concise";
   extra_notes?: string | null;
+  job_description?: string | null;
 }
 
 export interface EmailMessage {

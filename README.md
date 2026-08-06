@@ -93,6 +93,32 @@ npm run dev
 
 You do not need to run or host Ollama yourself. The `OLLAMA_*` entries in `.env` are optional server-wide defaults only.
 
+## Google login + Gmail (job emails)
+
+**Preferred:** WorkOS SSO for Continue with Google.
+
+Set in `.env`:
+
+- `WORKOS_API_KEY`
+- `WORKOS_CLIENT_ID`
+- `WORKOS_REDIRECT_URI=http://localhost:8000/api/v1/auth/workos/callback`
+
+In the [WorkOS Dashboard](https://dashboard.workos.com/) → Applications → Redirects, add that redirect URI. Enable the Google OAuth connection for the environment.
+
+**Optional (Gmail job-email sync):** also set `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` and register:
+
+- `http://localhost:8000/api/v1/gmail/callback`
+
+Enable the Gmail API on the same Google Cloud project.
+
+## Personal autonomous run (no Docker / no Cloudflare)
+
+```bash
+./scripts/run-personal.sh
+```
+
+Starts API, web, Celery worker, and Beat. Jobs bootstrap on API start and rediscover hourly.
+
 ## Security
 
 - OAuth tokens encrypted at rest (Fernet-derived key)  

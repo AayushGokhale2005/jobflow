@@ -1,56 +1,51 @@
-# Python
-__pycache__/
-*.py[cod]
+
 *$py.class
-*.so
-.Python
-.venv/
-venv/
-env/
-*.egg-info/
-.pytest_cache/
-.mypy_cache/
-.ruff_cache/
-htmlcov/
+# Alembic
+build/
+# Build
 .coverage
 coverage.xml
-
+*.db
+dist/
+# Docker volumes
+*.docx
+.DS_Store
+dump.rdb
+*.egg-info/
+.env
+env/
+!.env.example
+.env.*.local
+.env.local
+# Env & secrets
+htmlcov/
+.idea/
+# IDE / OS
+# Keep versions; ignore local sqlite
+*.log
+.mypy_cache/
+.next/
 # Node
 node_modules/
-.next/
-out/
-.turbo/
-*.tsbuildinfo
 npm-debug.log*
-
-# Env & secrets
-.env
-.env.local
-.env.*.local
-!.env.example
-
-# Storage & uploads
-storage/uploads/**
-!storage/uploads/.gitkeep
+out/
 *.pdf
-*.docx
-
-# IDE / OS
-.idea/
-.vscode/
-.DS_Store
-*.swp
-*.swo
-
-# Docker volumes
 postgres_data/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+# Python
+.Python
 redis_data/
-
-# Alembic
-# Keep versions; ignore local sqlite
-*.db
-
-# Build
-dist/
-build/
-*.log
+.ruff_cache/
+*.so
+storage/uploads/**
+# Storage & uploads
+!storage/uploads/.gitkeep
+*.swo
+*.swp
+*.tsbuildinfo
+.turbo/
+.venv/
+venv/
+.vscode/
