@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import Link from "next/link";
 import { MapPin, Building2, ExternalLink } from "lucide-react";
 import type { Job } from "@/lib/types";
@@ -7,8 +8,11 @@ import { formatSalaryRange } from "@/lib/utils";
 import { MatchScore } from "./match-score";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { ApplyWizard } from "@/components/applications/apply-wizard";
 
 export function JobCard({ job }: { job: Job }) {
+  const [applyOpen, setApplyOpen] = useState(false);
+
   return (
     <article className="rounded-xl border border-border/60 bg-card/50 p-4 transition hover:border-teal-500/40">
       <div className="flex items-start justify-between gap-3">
@@ -40,7 +44,10 @@ export function JobCard({ job }: { job: Job }) {
           ))}
         </div>
       )}
-      <div className="mt-4 flex gap-2">
+      <div className="mt-4 flex flex-wrap gap-2">
+        <Button size="sm" onClick={() => setApplyOpen(true)}>
+          Apply
+        </Button>
         <Button asChild size="sm" variant="outline">
           <Link href={`/jobs/${job.id}`}>Details</Link>
         </Button>
@@ -50,6 +57,12 @@ export function JobCard({ job }: { job: Job }) {
           </a>
         </Button>
       </div>
+      <ApplyWizard
+        open={applyOpen}
+        onOpenChange={setApplyOpen}
+        jobId={job.id}
+        jobHint={{ title: job.title, company: job.company?.name, url: job.url }}
+      />
     </article>
   );
 }
