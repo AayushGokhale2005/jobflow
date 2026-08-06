@@ -41,6 +41,12 @@ class Settings(BaseSettings):
     google_redirect_uri: str = "http://localhost:8000/api/v1/auth/google/callback"
     gmail_redirect_uri: str = "http://localhost:8000/api/v1/gmail/callback"
 
+    # WorkOS SSO (preferred for Google login / enterprise IdP)
+    workos_api_key: str = ""
+    workos_client_id: str = ""
+    workos_redirect_uri: str = "http://localhost:8000/api/v1/auth/workos/callback"
+    workos_organization_id: str = ""  # optional; e.g. org_test_idp for staging tests
+
     github_client_id: str = ""
     github_client_secret: str = ""
     github_redirect_uri: str = "http://localhost:8000/api/v1/auth/github/callback"

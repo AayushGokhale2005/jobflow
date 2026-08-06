@@ -1,12 +1,13 @@
 
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, HTTPException, Query
 from fastapi.responses import RedirectResponse
 from app.core.config import get_settings
 from app.core.deps import CurrentUser, DbSession
 from app.core.enums import OAuthProvider
 from app.core.security import create_oauth_state, verify_oauth_state
-from app.integrations.oauth import google as google_oauth
 from app.integrations.oauth import github as github_oauth
+from app.integrations.oauth import google as google_oauth
+from app.integrations.oauth import workos_sso
 from app.schemas.auth import LoginRequest, RegisterRequest, RefreshRequest, TokenResponse, UserResponse
 from app.services import auth_service
 
@@ -36,22 +37,84 @@ async def me(user: CurrentUser):
 async def providers():
     """Which social logins are configured (no secrets exposed)."""
     settings = get_settings()
+    workos = workos_sso.is_configured()
+    google_direct = bool(settings.google_client_id and settings.google_client_secret)
     return {
-        "google": bool(settings.google_client_id and settings.google_client_secret),
+        "workos": workos,
+        "google": workos or google_direct,
         "github": bool(settings.github_client_id and settings.github_client_secret),
     }
 
 @router.get("/google")
 async def google_start():
+    """Continue with Google — prefers WorkOS SSO, falls back to direct Google OAuth."""
+    settings = get_settings()
     try:
         state = create_oauth_state("login")
-        url = google_oauth.authorization_url(state=state)
+        if workos_sso.is_configured():
+            url = workos_sso.authorization_url(
+                provider="GoogleOAuth",
+                state=state,
+                organization_id=settings.workos_organization_id or None,
+            )
+        else:
+            url = google_oauth.authorization_url(state=state)
     except RuntimeError as exc:
         raise HTTPException(503, str(exc)) from exc
     return RedirectResponse(url)
 
+@router.get("/workos/callback")
+async def workos_callback(
+    db: DbSession,
+    code: str = Query(...),
+    state: str = Query(""),
+):
+    """WorkOS SSO callback — exchanges code for profile and issues JobFlow JWTs."""
+    settings = get_settings()
+    try:
+        if state:
+            verify_oauth_state(state, "login")
+        data = workos_sso.exchange_code(code)
+    except Exception as exc:
+        raise HTTPException(400, f"WorkOS SSO failed: {exc}") from exc
+
+    profile = data["profile"]
+    if settings.workos_organization_id and profile.get("organization_id"):
+        if profile["organization_id"] != settings.workos_organization_id:
+            raise HTTPException(401, "Unauthorized organization")
+
+    connection_type = (profile.get("connection_type") or "").lower()
+    if "google" in connection_type or not connection_type:
+        provider = OAuthProvider.GOOGLE
+    elif "github" in connection_type:
+        provider = OAuthProvider.GITHUB
+    else:
+        provider = OAuthProvider.GOOGLE
+
+    provider_user_id = profile.get("idp_id") or profile.get("id")
+    if not profile.get("email") or not provider_user_id:
+        raise HTTPException(400, "WorkOS profile missing email or id")
+
+    oauth = data.get("oauth_tokens") or {}
+    result = await auth_service.upsert_oauth_user(
+        db,
+        provider,
+        provider_user_id,
+        profile["email"],
+        profile.get("name"),
+        None,
+        oauth.get("access_token") or data.get("access_token"),
+        oauth.get("refresh_token"),
+    )
+    redirect = (
+        f"{settings.frontend_url}/callback"
+        f"?access_token={result.access_token}&refresh_token={result.refresh_token}"
+    )
+    return RedirectResponse(redirect)
+
 @router.get("/google/callback")
 async def google_callback(code: str, db: DbSession, state: str = ""):
+    """Direct Google OAuth callback (used when WorkOS is not configured)."""
     settings = get_settings()
     try:
         verify_oauth_state(state, "login")

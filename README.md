@@ -95,10 +95,19 @@ You do not need to run or host Ollama yourself. The `OLLAMA_*` entries in `.env`
 
 ## Google login + Gmail (job emails)
 
-Set `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` in `.env` (Web OAuth client). Register both redirect URIs:
+**Preferred:** WorkOS SSO for Continue with Google.
 
-- `http://localhost:8000/api/v1/auth/google/callback` — Sign in with Google  
-- `http://localhost:8000/api/v1/gmail/callback` — Connect Gmail for application emails  
+Set in `.env`:
+
+- `WORKOS_API_KEY`
+- `WORKOS_CLIENT_ID`
+- `WORKOS_REDIRECT_URI=http://localhost:8000/api/v1/auth/workos/callback`
+
+In the [WorkOS Dashboard](https://dashboard.workos.com/) → Applications → Redirects, add that redirect URI. Enable the Google OAuth connection for the environment.
+
+**Optional (Gmail job-email sync):** also set `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` and register:
+
+- `http://localhost:8000/api/v1/gmail/callback`
 
 Enable the Gmail API on the same Google Cloud project.
 

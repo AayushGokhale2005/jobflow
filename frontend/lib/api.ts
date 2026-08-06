@@ -181,7 +181,11 @@ export const api = {
       }
     },
     providers: async () => {
-      const { data } = await apiClient.get<{ google: boolean; github: boolean }>("/auth/providers");
+      const { data } = await apiClient.get<{
+        google: boolean;
+        github: boolean;
+        workos?: boolean;
+      }>("/auth/providers");
       return data;
     },
     googleUrl: () => `${API_BASE}/auth/google`,

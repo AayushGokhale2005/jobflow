@@ -26,7 +26,11 @@ function LoginForm() {
   const next = params.get("next") || "/dashboard";
   const { refreshUser } = useAuth();
   const [mode, setMode] = useState<"login" | "register">("login");
-  const [providers, setProviders] = useState<{ google: boolean; github: boolean } | null>(null);
+  const [providers, setProviders] = useState<{
+    google: boolean;
+    github: boolean;
+    workos?: boolean;
+  } | null>(null);
   const form = useForm<FormValues>({
     resolver: zodResolver(schema),
     defaultValues: { email: "", password: "" },
@@ -69,7 +73,12 @@ function LoginForm() {
           )}
           {providers && !providers.google && (
             <p className="rounded-lg border border-amber-500/30 bg-amber-500/5 px-3 py-2 text-xs text-muted-foreground">
-              Google login is not configured yet. Add Google OAuth credentials to enable it.
+              Google login is not configured yet. Add WorkOS credentials (preferred) or Google OAuth.
+            </p>
+          )}
+          {providers?.workos && (
+            <p className="text-xs text-muted-foreground">
+              Sign-in is powered by WorkOS SSO.
             </p>
           )}
           {providers?.github && (
